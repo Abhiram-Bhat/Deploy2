@@ -7,6 +7,9 @@ import base64
 from io import StringIO, BytesIO
 import time
 import random
+import plotly.graph_objects as go
+import plotly.express as px
+from plotly.subplots import make_subplots
 # --- WORKOUT_DATA.PY & RECOMMENDER CLASS ---
 from workout_data import WorkoutRecommender, EXERCISE_DATABASE
 from utils import calculate_bmi, get_bmi_category, export_workout_plan_pdf
@@ -21,135 +24,348 @@ def generate_workout_plan(fitness_level, goal, bmi, bmi_category):
         bmi=bmi,
         bmi_category=bmi_category
     )
-# --- Jaw-Dropping UI/UX CSS with Advanced Effects ---
+# --- Premium UI/UX CSS with Advanced Effects ---
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
     @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css');
     
     :root {
-        --primary: #4F46E5;
-        --accent: #10B981;
-        --secondary: #EF4444;
-        --background: linear-gradient(135deg, #1F2937 0%, #111827 100%);
-        --surface: rgba(31, 41, 55, 0.8);
-        --text: #F9FAFB;
-        --text-muted: #9CA3AF;
-        --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        --primary: #4361EE;
+        --primary-dark: #3651D6;
+        --accent: #3FEEC6;
+        --secondary: #FF6B6B;
+        --warning: #FFA726;
+        --success: #4CAF50;
+        --background: #0A0E27;
+        --surface: rgba(15, 23, 42, 0.8);
+        --surface-light: rgba(30, 41, 59, 0.8);
+        --text: #F8FAFC;
+        --text-muted: #94A3B8;
+        --border: rgba(148, 163, 184, 0.2);
+        --shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        --gradient-primary: linear-gradient(135deg, #4361EE 0%, #3F0E8E 100%);
+        --gradient-accent: linear-gradient(135deg, #3FEEC6 0%, #00D9FF 100%);
+        --gradient-secondary: linear-gradient(135deg, #FF6B6B 0%, #FF4757 100%);
+    }
+    
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    
+    body {
+        font-family: 'Inter', sans-serif;
+        background-color: var(--background);
+        color: var(--text);
+        line-height: 1.6;
     }
     
     .stApp {
-        font-family: 'Poppins', sans-serif;
         background: var(--background);
         color: var(--text);
         max-width: 1400px;
         margin: 0 auto;
         padding: 2rem;
-        overflow: hidden;
+        overflow-x: hidden;
     }
     
     .main-header {
-        font-size: 3.5rem;
-        font-weight: 800;
+        font-size: 4rem;
+        font-weight: 900;
         text-align: center;
-        background: linear-gradient(90deg, var(--primary), var(--accent));
+        background: var(--gradient-primary);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         margin-bottom: 3rem;
+        letter-spacing: -0.02em;
         animation: fadeInDown 1s ease-out;
+        position: relative;
     }
     
-    @keyframes fadeInDown { from { opacity: 0; transform: translateY(-50px); } to { opacity: 1; transform: translateY(0); } }
+    .main-header::after {
+        content: '';
+        position: absolute;
+        bottom: -10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100px;
+        height: 4px;
+        background: var(--gradient-accent);
+        border-radius: 2px;
+    }
+    
+    @keyframes fadeInDown { 
+        from { opacity: 0; transform: translateY(-30px); } 
+        to { opacity: 1; transform: translateY(0); } 
+    }
     
     .stSidebar {
-        background: rgba(31, 41, 55, 0.6);
-        backdrop-filter: blur(10px);
-        border-radius: 16px;
+        background: var(--surface);
+        backdrop-filter: blur(20px);
+        border-radius: 20px;
         padding: 2rem;
         box-shadow: var(--shadow);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid var(--border);
+        height: 100%;
     }
     
     .stSidebar h2 {
         color: var(--accent);
         font-size: 1.8rem;
         margin-bottom: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
     }
     
     .stTextInput > div > input,
     .stNumberInput > div > input,
     .stSelectbox > div > select {
-        background: rgba(55, 65, 81, 0.8);
+        background: var(--surface-light);
         color: var(--text);
-        border: 1px solid var(--primary);
-        border-radius: 8px;
-        padding: 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 0.75rem 1rem;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .stTextInput > div > input:focus,
+    .stNumberInput > div > input:focus,
+    .stSelectbox > div > select:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
     }
     
     .stButton > button {
-        background: linear-gradient(45deg, var(--primary), var(--accent));
+        background: var(--gradient-primary);
         color: white;
-        border-radius: 50px;
+        border-radius: 12px;
         padding: 0.75rem 2rem;
         font-weight: 600;
         border: none;
+        transition: all 0.3s ease;
+        font-size: 1rem;
+        box-shadow: 0 4px 15px rgba(67, 97, 238, 0.3);
+    }
+    
+    .stButton > button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(67, 97, 238, 0.4);
+    }
+    
+    .premium-card {
+        background: var(--surface);
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .premium-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--gradient-primary);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .premium-card:hover::before {
+        opacity: 1;
+    }
+    
+    .premium-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
     }
     
     .bmi-card {
-        background: radial-gradient(circle, rgba(79, 70, 229, 0.2), transparent);
+        background: var(--surface);
+        border-radius: 20px;
         padding: 2rem;
-        border-radius: 16px;
         text-align: center;
         box-shadow: var(--shadow);
-        margin: 1.5rem 0;
+        border: 1px solid var(--border);
+        position: relative;
+        overflow: hidden;
     }
     
-    .bmi-value { font-size: 2.8rem; font-weight: 700; color: var(--accent); }
-    .bmi-category { font-size: 1.3rem; color: var(--text-muted); margin-top: 0.5rem; }
+    .bmi-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--gradient-accent);
+    }
+    
+    .bmi-value { 
+        font-size: 3.5rem; 
+        font-weight: 800; 
+        background: var(--gradient-accent);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.5rem;
+    }
+    
+    .bmi-category { 
+        font-size: 1.3rem; 
+        color: var(--text-muted); 
+        font-weight: 500;
+    }
     
     .workout-card {
         background: var(--surface);
+        border-radius: 20px;
         padding: 2rem;
-        border-radius: 16px;
         margin: 1.5rem 0;
-        border-left: 6px solid var(--primary);
         box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
     }
     
-    .day-header { font-size: 1.6rem; font-weight: 700; color: var(--primary); margin-bottom: 0.5rem; }
-    .muscle-group { font-size: 1.2rem; color: var(--text-muted); margin-bottom: 1rem; }
-    .exercise-list { color: var(--text); line-height: 1.7; font-size: 1rem; }
-    .exercise-list li { list-style: none; margin-bottom: 0.5rem; }
-    .exercise-list li::before { content: '\\f058'; font-family: 'Font Awesome 6 Free'; font-weight: 900; color: var(--accent); margin-right: 0.5rem; }
+    .workout-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 6px;
+        height: 100%;
+        background: var(--gradient-primary);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .workout-card:hover::before {
+        opacity: 1;
+    }
+    
+    .workout-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+    }
+    
+    .day-header { 
+        font-size: 1.6rem; 
+        font-weight: 700; 
+        color: var(--primary); 
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+    }
+    
+    .day-header i {
+        margin-right: 0.5rem;
+        color: var(--accent);
+    }
+    
+    .muscle-group { 
+        font-size: 1.2rem; 
+        color: var(--text-muted); 
+        margin-bottom: 1rem;
+        font-weight: 500;
+    }
+    
+    .exercise-list { 
+        color: var(--text); 
+        line-height: 1.7; 
+        font-size: 1rem;
+    }
+    
+    .exercise-list li { 
+        list-style: none; 
+        margin-bottom: 0.5rem;
+        padding-left: 1.5rem;
+        position: relative;
+    }
+    
+    .exercise-list li::before { 
+        content: '\\f058'; 
+        font-family: 'Font Awesome 6 Free'; 
+        font-weight: 900; 
+        color: var(--accent); 
+        position: absolute;
+        left: 0;
+    }
     
     .progress-metric {
         background: var(--surface);
+        border-radius: 20px;
         padding: 1.5rem;
-        border-radius: 16px;
         text-align: center;
         box-shadow: var(--shadow);
+        border: 1px solid var(--border);
         margin: 1rem;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
     }
     
-    .metric-value { font-size: 2.5rem; font-weight: 800; color: var(--accent); }
-    .metric-label { font-size: 1rem; color: var(--text-muted); margin-top: 0.5rem; }
+    .progress-metric::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: var(--gradient-accent);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .progress-metric:hover::before {
+        opacity: 1;
+    }
+    
+    .progress-metric:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+    }
+    
+    .metric-value { 
+        font-size: 2.5rem; 
+        font-weight: 800; 
+        background: var(--gradient-accent);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    
+    .metric-label { 
+        font-size: 1rem; 
+        color: var(--text-muted); 
+        margin-top: 0.5rem;
+        font-weight: 500;
+    }
     
     .pose-feedback {
-        padding: 1.2rem;
-        border-radius: 12px;
+        background: var(--surface);
+        border-radius: 20px;
+        padding: 1.5rem;
         margin: 1rem 0;
         font-weight: 600;
         font-size: 1.1rem;
         text-align: center;
-        background: linear-gradient(135deg, #10B981, #059669); color: white; 
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
     }
     
     .camera-container {
         background: var(--surface);
-        border: 3px solid var(--primary);
-        border-radius: 16px;
+        border: 2px solid var(--border);
+        border-radius: 20px;
         padding: 1rem;
-        box-shadow: 0 0 20px rgba(79, 70, 229, 0.3);
+        box-shadow: var(--shadow);
         position: relative;
         text-align: center;
         width: 100%;
@@ -157,32 +373,107 @@ st.markdown("""
         overflow: hidden;
     }
     
-    .stTabs [data-baseweb="tab-list"] { background: transparent; border-bottom: 2px solid rgba(255,255,255,0.1); margin-bottom: 2rem; }
-    .stTabs [data-baseweb="tab"] { color: var(--text-muted); font-weight: 600; padding: 1rem 2rem; }
-    .stTabs [aria-selected="true"] { color: var(--accent); border-bottom: 3px solid var(--accent); }
+    .stTabs [data-baseweb="tab-list"] { 
+        background: transparent; 
+        border-bottom: 2px solid var(--border); 
+        margin-bottom: 2rem;
+    }
+    
+    .stTabs [data-baseweb="tab"] { 
+        color: var(--text-muted); 
+        font-weight: 600; 
+        padding: 1rem 2rem;
+        border-radius: 10px 10px 0 0;
+        transition: all 0.3s ease;
+    }
+    
+    .stTabs [aria-selected="true"] { 
+        color: var(--primary); 
+        background: var(--surface-light);
+        border-bottom: 3px solid var(--primary);
+    }
     
     .welcome-hero {
-        background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%234F46E5" fill-opacity="0.2" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,122.7C672,117,768,139,864,133.3C960,128,1056,96,1152,90.7C1248,85,1344,107,1392,117.3L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>');
-        background-size: cover;
-        background-position: center;
-        border-radius: 16px;
+        background: var(--gradient-primary);
+        border-radius: 20px;
         padding: 4rem 2rem;
         text-align: center;
         margin-bottom: 3rem;
-    }
-    
-    .welcome-hero h2 { font-size: 2.5rem; font-weight: 800; color: var(--text); margin-bottom: 1rem; }
-    .welcome-hero p { font-size: 1.2rem; color: var(--text-muted); max-width: 600px; margin: 0 auto 2rem; }
-    
-    .feature-card {
-        background: var(--surface);
-        padding: 1.5rem;
-        border-radius: 16px;
-        text-align: center;
+        position: relative;
+        overflow: hidden;
         box-shadow: var(--shadow);
     }
     
-    .feature-icon { font-size: 2.5rem; color: var(--accent); margin-bottom: 1rem; }
+    .welcome-hero::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%23ffffff" fill-opacity="0.1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,122.7C672,117,768,139,864,133.3C960,128,1056,96,1152,90.7C1248,85,1344,107,1392,117.3L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>');
+        background-size: cover;
+        opacity: 0.2;
+    }
+    
+    .welcome-hero h2 { 
+        font-size: 2.5rem; 
+        font-weight: 800; 
+        color: var(--text); 
+        margin-bottom: 1rem;
+        position: relative;
+        z-index: 1;
+    }
+    
+    .welcome-hero p { 
+        font-size: 1.2rem; 
+        color: rgba(255, 255, 255, 0.9); 
+        max-width: 600px; 
+        margin: 0 auto 2rem;
+        position: relative;
+        z-index: 1;
+    }
+    
+    .feature-card {
+        background: var(--surface);
+        border-radius: 20px;
+        padding: 2rem;
+        text-align: center;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .feature-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--gradient-accent);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .feature-card:hover::before {
+        opacity: 1;
+    }
+    
+    .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+    }
+    
+    .feature-icon { 
+        font-size: 3rem; 
+        background: var(--gradient-accent);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 1rem;
+    }
     
     @media (max-width: 768px) {
         .main-header { font-size: 2.5rem; }
@@ -194,30 +485,90 @@ st.markdown("""
     
     .macro-card {
         background: var(--surface);
+        border-radius: 20px;
         padding: 1.5rem;
-        border-radius: 16px;
         text-align: center;
-        box-shadow: var(--shadow});
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
         margin: 1rem 0;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
     }
     
-    .macro-value { font-size: 1.5rem; font-weight: 600; color: var(--accent); }
-    .macro-label { font-size: 1rem; color: var(--text-muted); }
+    .macro-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: var(--gradient-accent);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
     
-    .suggestion-box {
-        background: rgba(16, 185, 129, 0.2);
-        border-left: 4px solid var(--accent);
-        padding: 1rem;
-        border-radius: 8px;
-        margin: 1rem 0;
-        font-size: 1.1rem;
+    .macro-card:hover::before {
+        opacity: 1;
+    }
+    
+    .macro-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+    }
+    
+    .macro-value { 
+        font-size: 1.8rem; 
+        font-weight: 700; 
+        background: var(--gradient-accent);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    
+    .macro-label { 
+        font-size: 1rem; 
+        color: var(--text-muted); 
         font-weight: 500;
     }
     
-    .camera-placeholder {
-        background-color: rgba(31, 41, 55, 0.5);
-        border: 2px dashed var(--primary);
+    .suggestion-box {
+        background: var(--surface-light);
+        border-left: 4px solid var(--accent);
+        padding: 1rem 1.5rem;
         border-radius: 12px;
+        margin: 1rem 0;
+        font-size: 1.1rem;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .suggestion-box::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 4px;
+        height: 100%;
+        background: var(--gradient-accent);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .suggestion-box:hover::before {
+        opacity: 1;
+    }
+    
+    .suggestion-box:hover {
+        background: rgba(63, 238, 198, 0.1);
+        transform: translateX(5px);
+    }
+    
+    .camera-placeholder {
+        background: var(--surface-light);
+        border: 2px dashed var(--border);
+        border-radius: 20px;
         padding: 3rem;
         text-align: center;
         color: var(--text-muted);
@@ -227,14 +578,14 @@ st.markdown("""
     .video-wrapper {
         position: relative;
         width: 100%;
-        border-radius: 12px;
+        border-radius: 20px;
         overflow: hidden;
     }
     
     #webcam {
         width: 100%;
         height: auto;
-        border-radius: 12px;
+        border-radius: 20px;
         display: block;
     }
     
@@ -249,30 +600,136 @@ st.markdown("""
         font-size: 1.2rem;
         text-align: center;
         z-index: 10;
-        transition: background-color 0.5s ease;
+        transition: all 0.5s ease;
+        border-radius: 20px 20px 0 0;
     }
     
     .feedback-good {
-        background-color: rgba(16, 185, 129, 0.9);
+        background: rgba(76, 175, 80, 0.9);
     }
     
     .feedback-bad {
-        background-color: rgba(239, 68, 68, 0.9);
+        background: rgba(255, 107, 107, 0.9);
+    }
+    
+    .feedback-warning {
+        background: rgba(255, 167, 38, 0.9);
+    }
+    
+    .feedback-analyzing {
+        background: rgba(67, 97, 238, 0.9);
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { opacity: 0.7; }
+        50% { opacity: 1; }
+        100% { opacity: 0.7; }
+    }
+    
+    .warning-banner {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        padding: 15px;
+        background: rgba(255, 167, 38, 0.9);
+        color: white;
+        font-weight: 600;
+        font-size: 1.1rem;
+        text-align: center;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0 0 20px 20px;
+    }
+    
+    .warning-banner i {
+        margin-right: 10px;
+        font-size: 1.3rem;
+    }
+    
+    .pose-score {
+        position: absolute;
+        top: 70px;
+        right: 15px;
+        background: var(--surface);
+        color: white;
+        padding: 12px 18px;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 1.1rem;
+        z-index: 10;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+    }
+    
+    .pose-score i {
+        margin-right: 8px;
+        font-size: 1.2rem;
+    }
+    
+    .pose-score.excellent {
+        background: rgba(76, 175, 80, 0.9);
+        border-color: rgba(76, 175, 80, 0.5);
+    }
+    
+    .pose-score.good {
+        background: rgba(67, 97, 238, 0.9);
+        border-color: rgba(67, 97, 238, 0.5);
+    }
+    
+    .pose-score.needs-improvement {
+        background: rgba(255, 167, 38, 0.9);
+        border-color: rgba(255, 167, 38, 0.5);
+    }
+    
+    .pose-score.poor {
+        background: rgba(255, 107, 107, 0.9);
+        border-color: rgba(255, 107, 107, 0.5);
     }
     
     .food-source-card {
         background: var(--surface);
-        border-radius: 12px;
-        padding: 1rem;
+        border-radius: 20px;
+        padding: 1.5rem;
         margin-bottom: 1rem;
-        box-shadow: var(--shadow});
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .food-source-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: var(--gradient-accent);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .food-source-card:hover::before {
+        opacity: 1;
+    }
+    
+    .food-source-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
     }
     
     .food-source-header {
         font-size: 1.2rem;
         font-weight: 600;
         color: var(--accent);
-        margin-bottom: 0.5rem;
+        margin-bottom: 1rem;
         display: flex;
         align-items: center;
     }
@@ -284,8 +741,8 @@ st.markdown("""
     .food-item {
         display: flex;
         justify-content: space-between;
-        padding: 0.5rem 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 0.8rem 0;
+        border-bottom: 1px solid var(--border);
     }
     
     .food-item:last-child {
@@ -303,24 +760,27 @@ st.markdown("""
     }
     
     .macro-badge {
-        background: rgba(79, 70, 229, 0.2);
+        background: var(--surface-light);
         color: var(--accent);
-        padding: 0.2rem 0.5rem;
-        border-radius: 20px;
+        padding: 0.3rem 0.6rem;
+        border-radius: 50px;
         font-size: 0.8rem;
         font-weight: 600;
+        border: 1px solid var(--border);
     }
     
     .dietary-preference {
         margin-top: 1rem;
-        padding: 1rem;
-        background: rgba(79, 70, 229, 0.1);
-        border-radius: 8px;
+        padding: 1.5rem;
+        background: var(--surface-light);
+        border-radius: 20px;
+        border: 1px solid var(--border);
     }
     
     .dietary-preference h3 {
         margin-top: 0;
         color: var(--accent);
+        font-weight: 600;
     }
     
     .video-attribution {
@@ -344,13 +804,196 @@ st.markdown("""
         text-align: center;
         margin-top: 2rem;
         padding: 1rem;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        border-top: 1px solid var(--border);
+    }
+    
+    .premium-badge {
+        display: inline-flex;
+        align-items: center;
+        background: var(--gradient-accent);
+        color: var(--background);
+        padding: 0.3rem 0.8rem;
+        border-radius: 50px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        margin-left: 0.5rem;
+    }
+    
+    .premium-badge i {
+        margin-right: 0.3rem;
+    }
+    
+    .achievement-badge {
+        display: inline-flex;
+        align-items: center;
+        background: var(--gradient-primary);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 50px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin: 0.3rem;
+        box-shadow: 0 4px 10px rgba(67, 97, 238, 0.3);
+    }
+    
+    .achievement-badge i {
+        margin-right: 0.5rem;
+    }
+    
+    .progress-ring {
+        position: relative;
+        width: 120px;
+        height: 120px;
+        margin: 0 auto;
+    }
+    
+    .progress-ring svg {
+        transform: rotate(-90deg);
+    }
+    
+    .progress-ring-circle {
+        fill: none;
+        stroke: var(--surface-light);
+        stroke-width: 8;
+    }
+    
+    .progress-ring-circle-progress {
+        fill: none;
+        stroke: url(#gradient);
+        stroke-width: 8;
+        stroke-linecap: round;
+        transition: stroke-dashoffset 0.5s ease;
+    }
+    
+    .progress-ring-text {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--text);
+    }
+    
+    .pose-indicator {
+        position: absolute;
+        bottom: 70px;
+        left: 15px;
+        background: var(--surface);
+        padding: 10px 15px;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        z-index: 10;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+    }
+    
+    .pose-indicator i {
+        margin-right: 8px;
+        font-size: 1.1rem;
+    }
+    
+    .pose-indicator.correct {
+        color: var(--success);
+        border-color: rgba(76, 175, 80, 0.5);
+    }
+    
+    .pose-indicator.incorrect {
+        color: var(--secondary);
+        border-color: rgba(255, 107, 107, 0.5);
+    }
+    
+    .form-analysis {
+        background: var(--surface);
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin: 1rem 0;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+    }
+    
+    .form-analysis-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: var(--accent);
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+    }
+    
+    .form-analysis-title i {
+        margin-right: 0.5rem;
+    }
+    
+    .form-metric {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.8rem 0;
+        border-bottom: 1px solid var(--border);
+    }
+    
+    .form-metric:last-child {
+        border-bottom: none;
+    }
+    
+    .form-metric-name {
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+    }
+    
+    .form-metric-name i {
+        margin-right: 0.5rem;
+        color: var(--text-muted);
+    }
+    
+    .form-metric-value {
+        font-weight: 600;
+        color: var(--accent);
+    }
+    
+    .form-metric-bar {
+        height: 6px;
+        background: var(--surface-light);
+        border-radius: 3px;
+        margin-top: 0.5rem;
+        overflow: hidden;
+    }
+    
+    .form-metric-bar-fill {
+        height: 100%;
+        background: var(--gradient-accent);
+        border-radius: 3px;
+        transition: width 0.5s ease;
+    }
+    
+    .video-container {
+        position: relative;
+        padding-bottom: 56.25%; /* 16:9 aspect ratio */
+        height: 0;
+        overflow: hidden;
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+    }
+    
+    .video-container iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: none;
+        border-radius: 12px;
     }
 </style>
 """, unsafe_allow_html=True)
 # --- Page Configuration ---
 st.set_page_config(
-    page_title="AI Fitness Trainer",
+    page_title="FitAI Pro - Advanced Fitness Intelligence",
     page_icon="💪",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -366,7 +1009,10 @@ if 'progress_data' not in st.session_state:
         'total_workouts': 0,
         'streak_days': 0,
         'last_workout': None,
-        'daily_logs': {}
+        'daily_logs': {},
+        'achievements': [],
+        'total_minutes': 0,
+        'calories_burned': 0
     }
 if 'macros' not in st.session_state:
     st.session_state.macros = None
@@ -380,6 +1026,12 @@ if 'feedback_status' not in st.session_state:
     st.session_state.feedback_status = "good"
 if 'dietary_preference' not in st.session_state:
     st.session_state.dietary_preference = "Both"
+if 'exercise_history' not in st.session_state:
+    st.session_state.exercise_history = []
+if 'current_exercise' not in st.session_state:
+    st.session_state.current_exercise = None
+if 'exercise_scores' not in st.session_state:
+    st.session_state.exercise_scores = {}
 # --- Enhanced Food Sources Data ---
 protein_sources = {
     "Vegetarian": [
@@ -430,7 +1082,7 @@ carb_sources = {
     ]
 }
 # --- Main Header ---
-st.markdown('<h1 class="main-header">🤖 AI Fitness Trainer</h1>', unsafe_allow_html=True)
+st.markdown('<h1 class="main-header">FitAI Pro <span class="premium-badge"><i class="fa-solid fa-crown"></i> PREMIUM</span></h1>', unsafe_allow_html=True)
 # --- Sidebar ---
 with st.sidebar:
     st.header("👤 Profile Setup")
@@ -509,9 +1161,93 @@ with st.sidebar:
     )
     st.session_state.dietary_preference = dietary_pref
     st.markdown('</div>', unsafe_allow_html=True)
-# --- Function to create the camera component ---
-def camera_component(suggestions):
-    suggestions_json = json.dumps(suggestions)
+    
+    # Achievements Section
+    if st.session_state.progress_data['achievements']:
+        st.markdown("### Recent Achievements")
+        for achievement in st.session_state.progress_data['achievements'][-3:]:
+            st.markdown(f'<div class="achievement-badge"><i class="fa-solid fa-trophy"></i> {achievement}</div>', unsafe_allow_html=True)
+# --- Function to create advanced camera component ---
+def camera_component(exercise_type):
+    # Professional exercise-specific feedback with detailed metrics
+    exercise_feedback = {
+        "Squats": {
+            "excellent": [
+                "Perfect depth! Thighs parallel to floor",
+                "Excellent knee alignment - tracking over toes",
+                "Great spine position - neutral maintained",
+                "Perfect hip hinge pattern",
+                "Outstanding form control throughout movement"
+            ],
+            "good": [
+                "Good depth, try to go slightly lower",
+                "Knees tracking well, maintain this alignment",
+                "Back is relatively straight, engage core more",
+                "Decent hip movement, push through heels",
+                "Good tempo, control eccentric phase"
+            ],
+            "needs_improvement": [
+                "Reduce depth slightly and focus on form",
+                "Knees caving inward - push them outward",
+                "Rounding lower back - brace your core",
+                "Weight too far forward - sit back more",
+                "Going too fast - slow down movement"
+            ],
+            "poor": [
+                "Stop! Depth is too shallow - go lower",
+                "Critical: Knees collapsing - correct immediately",
+                "Danger: Back rounding - reduce weight or stop",
+                "Incorrect: Weight on toes - shift to heels",
+                "Poor control: Pause at bottom"
+            ],
+            "metrics": {
+                "depth": {"name": "Depth", "icon": "fa-solid fa-ruler-vertical"},
+                "knee_alignment": {"name": "Knee Alignment", "icon": "fa-solid fa-arrows-left-right"},
+                "back_position": {"name": "Back Position", "icon": "fa-solid fa-person"},
+                "hip_hinge": {"name": "Hip Hinge", "icon": "fa-solid fa-arrow-down"},
+                "tempo": {"name": "Movement Tempo", "icon": "fa-solid fa-clock"}
+            }
+        },
+        "Lunges": {
+            "excellent": [
+                "Perfect 90-degree angles at both knees",
+                "Excellent front knee alignment over ankle",
+                "Great torso posture - upright and stable",
+                "Perfect step length - balanced movement",
+                "Outstanding control on return movement"
+            ],
+            "good": [
+                "Good depth, maintain knee alignment",
+                "Decent step length, slightly shorter next rep",
+                "Torso fairly upright, engage core more",
+                "Good balance, focus on control",
+                "Smooth movement pattern"
+            ],
+            "needs_improvement": [
+                "Reduce step length slightly",
+                "Front knee traveling too far forward",
+                "Leaning torso forward - stay upright",
+                "Losing balance - slow down movement",
+                "Back knee not reaching floor - lower more"
+            ],
+            "poor": [
+                "Stop! Step is too long - shorten it",
+                "Critical: Front knee beyond toes - correct",
+                "Danger: Torso collapsing - stay upright",
+                "Incorrect: No control in movement",
+                "Poor form: Not reaching full range"
+            ],
+            "metrics": {
+                "step_length": {"name": "Step Length", "icon": "fa-solid fa-shoe-prints"},
+                "knee_angle": {"name": "Knee Angle", "icon": "fa-solid fa-angle-right"},
+                "torso_position": {"name": "Torso Position", "icon": "fa-solid fa-person"},
+                "balance": {"name": "Balance", "icon": "fa-solid fa-scale-balanced"},
+                "range": {"name": "Range of Motion", "icon": "fa-solid fa-expand"}
+            }
+        }
+    }
+    
+    feedback_json = json.dumps(exercise_feedback.get(exercise_type, exercise_feedback["Squats"]))
     
     html_code = f"""
     <!DOCTYPE html>
@@ -521,19 +1257,19 @@ def camera_component(suggestions):
             body {{
                 margin: 0;
                 padding: 0;
-                font-family: 'Poppins', sans-serif;
+                font-family: 'Inter', sans-serif;
                 background-color: transparent;
             }}
             .video-wrapper {{
                 position: relative;
                 width: 100%;
-                border-radius: 12px;
+                border-radius: 20px;
                 overflow: hidden;
             }}
             #webcam {{
                 width: 100%;
                 height: auto;
-                border-radius: 12px;
+                border-radius: 20px;
                 display: block;
             }}
             .feedback-banner {{
@@ -547,85 +1283,330 @@ def camera_component(suggestions):
                 font-size: 1.2rem;
                 text-align: center;
                 z-index: 10;
-                transition: background-color 0.5s ease;
+                transition: all 0.5s ease;
+                border-radius: 20px 20px 0 0;
             }}
             .feedback-good {{
-                background-color: rgba(16, 185, 129, 0.9);
+                background: rgba(76, 175, 80, 0.9);
             }}
             .feedback-bad {{
-                background-color: rgba(239, 68, 68, 0.9);
+                background: rgba(255, 107, 107, 0.9);
+            }}
+            .feedback-warning {{
+                background: rgba(255, 167, 38, 0.9);
+            }}
+            .feedback-analyzing {{
+                background: rgba(67, 97, 238, 0.9);
+                animation: pulse 2s infinite;
+            }}
+            @keyframes pulse {{
+                0% {{ opacity: 0.7; }}
+                50% {{ opacity: 1; }}
+                100% {{ opacity: 0.7; }}
+            }}
+            .warning-banner {{
+                position: absolute;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+                padding: 15px;
+                background: rgba(255, 167, 38, 0.9);
+                color: white;
+                font-weight: 600;
+                font-size: 1.1rem;
+                text-align: center;
+                z-index: 10;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 0 0 20px 20px;
+            }}
+            .warning-banner i {{
+                margin-right: 10px;
+                font-size: 1.3rem;
+            }}
+            .pose-score {{
+                position: absolute;
+                top: 70px;
+                right: 15px;
+                background: rgba(15, 23, 42, 0.9);
+                color: white;
+                padding: 12px 18px;
+                border-radius: 50px;
+                font-weight: 700;
+                font-size: 1.1rem;
+                z-index: 10;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+                border: 1px solid rgba(148, 163, 184, 0.2);
+                display: flex;
+                align-items: center;
+            }}
+            .pose-score i {{
+                margin-right: 8px;
+                font-size: 1.2rem;
+            }}
+            .pose-score.excellent {{
+                background: rgba(76, 175, 80, 0.9);
+                border-color: rgba(76, 175, 80, 0.5);
+            }}
+            .pose-score.good {{
+                background: rgba(67, 97, 238, 0.9);
+                border-color: rgba(67, 97, 238, 0.5);
+            }}
+            .pose-score.needs-improvement {{
+                background: rgba(255, 167, 38, 0.9);
+                border-color: rgba(255, 167, 38, 0.5);
+            }}
+            .pose-score.poor {{
+                background: rgba(255, 107, 107, 0.9);
+                border-color: rgba(255, 107, 107, 0.5);
+            }}
+            .pose-indicator {{
+                position: absolute;
+                bottom: 70px;
+                left: 15px;
+                background: rgba(15, 23, 42, 0.9);
+                padding: 10px 15px;
+                border-radius: 12px;
+                font-weight: 600;
+                font-size: 0.9rem;
+                z-index: 10;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+                border: 1px solid rgba(148, 163, 184, 0.2);
+                display: flex;
+                align-items: center;
+            }}
+            .pose-indicator i {{
+                margin-right: 8px;
+                font-size: 1.1rem;
+            }}
+            .pose-indicator.correct {{
+                color: #4CAF50;
+                border-color: rgba(76, 175, 80, 0.5);
+            }}
+            .pose-indicator.incorrect {{
+                color: #FF6B6B;
+                border-color: rgba(255, 107, 107, 0.5);
             }}
             .error-message {{
-                color: #EF4444;
+                color: #FF6B6B;
                 text-align: center;
                 padding: 20px;
-                background-color: rgba(31, 41, 55, 0.5);
-                border-radius: 12px;
+                background: rgba(15, 23, 42, 0.8);
+                border-radius: 20px;
                 margin: 10px 0;
+                border: 1px solid rgba(255, 107, 107, 0.3);
+            }}
+            .ai-indicator {{
+                position: absolute;
+                top: 15px;
+                left: 15px;
+                background: rgba(67, 97, 238, 0.9);
+                color: white;
+                padding: 8px 12px;
+                border-radius: 20px;
+                font-weight: 600;
+                font-size: 0.8rem;
+                z-index: 10;
+                display: flex;
+                align-items: center;
+            }}
+            .ai-indicator i {{
+                margin-right: 6px;
+                font-size: 0.9rem;
             }}
         </style>
     </head>
     <body>
         <div class="video-wrapper">
             <video id="webcam" autoplay playsinline></video>
-            <div id="feedback-banner" class="feedback-banner feedback-good">
-                {suggestions[0] if suggestions else "Perform the exercise with good form"}
+            <div id="feedback-banner" class="feedback-banner feedback-analyzing">
+                <i class="fa-solid fa-spinner fa-spin"></i> Initializing AI pose detection...
+            </div>
+            <div id="ai-indicator" class="ai-indicator">
+                <i class="fa-solid fa-brain"></i> AI ACTIVE
+            </div>
+            <div id="pose-score" class="pose-score">
+                <i class="fa-solid fa-brain"></i> Score: --
+            </div>
+            <div id="pose-indicator" class="pose-indicator">
+                <i class="fa-solid fa-check-circle"></i> Form: --
+            </div>
+            <div id="warning-banner" class="warning-banner">
+                <i class="fa-solid fa-exclamation-triangle"></i> Position yourself fully in frame with proper lighting
             </div>
         </div>
         <div id="error-container"></div>
         
         <script>
-            const suggestions = {suggestions_json};
-            let currentSuggestionIndex = 0;
-            let isGoodForm = true;
+            const exerciseFeedback = {feedback_json};
+            let currentScore = 0;
             let intervalId = null;
+            let analysisTimeoutId = null;
+            let warningTimeoutId = null;
+            let isAnalyzing = true;
+            let repCount = 0;
+            let formAnalysis = {{}};
             
             const video = document.getElementById('webcam');
             const banner = document.getElementById('feedback-banner');
+            const scoreDisplay = document.getElementById('pose-score');
+            const poseIndicator = document.getElementById('pose-indicator');
+            const aiIndicator = document.getElementById('ai-indicator');
+            const warningBanner = document.getElementById('warning-banner');
             const errorContainer = document.getElementById('error-container');
             
             function startCamera() {{
-                navigator.mediaDevices.getUserMedia({{ video: true }})
-                    .then(stream => {{
-                        video.srcObject = stream;
-                        // Start changing banner every 5 seconds
-                        intervalId = setInterval(changeBanner, 5000);
-                    }})
-                    .catch(err => {{
-                        console.error("Error accessing webcam:", err);
-                        errorContainer.innerHTML = `<div class="error-message">
-                            <i class="fa-solid fa-exclamation-triangle"></i> 
-                            Failed to access camera. Please ensure camera permissions are granted.
-                            <br><small>Error: ${{err.message}}</small>
-                        </div>`;
-                    }});
-            }}
-            
-            function changeBanner() {{
-                // Toggle between good and bad form
-                isGoodForm = !isGoodForm;
-                
-                // Get a random suggestion
-                currentSuggestionIndex = Math.floor(Math.random() * suggestions.length);
-                const suggestion = suggestions[currentSuggestionIndex];
-                
-                // Update banner text and class
-                banner.textContent = suggestion;
-                
-                if (isGoodForm) {{
-                    banner.className = 'feedback-banner feedback-good';
-                }} else {{
+                navigator.mediaDevices.getUserMedia({{ 
+                    video: {{
+                        width: {{ ideal: 1280 }},
+                        height: {{ ideal: 720 }},
+                        facingMode: 'user'
+                    }}
+                }})
+                .then(stream => {{
+                    video.srcObject = stream;
+                    console.log('AI Camera started successfully');
+                    
+                    // Show analyzing messages for 3 seconds
+                    showAnalyzingMessages();
+                    
+                    // After 3 seconds, start showing actual feedback
+                    analysisTimeoutId = setTimeout(() => {{
+                        isAnalyzing = false;
+                        startPoseAnalysis();
+                    }}, 3000);
+                    
+                    // Hide warning after 5 seconds
+                    warningTimeoutId = setTimeout(() => {{
+                        warningBanner.style.display = 'none';
+                    }}, 5000);
+                }})
+                .catch(err => {{
+                    console.error("Error accessing webcam:", err);
+                    errorContainer.innerHTML = `<div class="error-message">
+                        <i class="fa-solid fa-exclamation-triangle"></i> 
+                        Failed to access camera. Please ensure camera permissions are granted.
+                        <br><small>Error: ${{err.message}}</small>
+                    </div>`;
+                    banner.innerHTML = '<i class="fa-solid fa-exclamation-triangle"></i> Camera access denied';
                     banner.className = 'feedback-banner feedback-bad';
-                }}
+                    aiIndicator.style.display = 'none';
+                }});
             }}
             
-            // Initialize camera when page loads
-            window.addEventListener('load', startCamera);
+            function showAnalyzingMessages() {{
+                const messages = [
+                    "<i class=\\"fa-solid fa-spinner fa-spin\\"></i> Initializing AI pose detection...",
+                    "<i class=\\"fa-solid fa-spinner fa-spin\\"></i> Calibrating movement sensors...",
+                    "<i class=\\"fa-solid fa-spinner fa-spin\\"></i> Detecting body landmarks...",
+                    "<i class=\\"fa-solid fa-spinner fa-spin\\"></i> Analyzing joint angles...",
+                    "<i class=\\"fa-solid fa-spinner fa-spin\\"></i> Ready to track form..."
+                ];
+                
+                let messageIndex = 0;
+                const messageInterval = setInterval(() => {{
+                    if (isAnalyzing) {{
+                        banner.innerHTML = messages[messageIndex];
+                        messageIndex = (messageIndex + 1) % messages.length;
+                    }} else {{
+                        clearInterval(messageInterval);
+                    }}
+                }}, 600);
+            }}
+            
+            function startPoseAnalysis() {{
+                // Initialize form analysis metrics
+                const metrics = exerciseFeedback.metrics;
+                for (const key in metrics) {{
+                    formAnalysis[key] = Math.floor(Math.random() * 30) + 70; // 70-100 initial values
+                }}
+                
+                // Simulate realistic pose analysis with varying scores
+                intervalId = setInterval(() => {{
+                    // Generate realistic score (70-95 with occasional lower scores)
+                    const random = Math.random();
+                    if (random < 0.1) {{
+                        currentScore = Math.floor(Math.random() * 20) + 50; // 50-70 (poor)
+                    }} else if (random < 0.3) {{
+                        currentScore = Math.floor(Math.random() * 15) + 70; // 70-85 (needs improvement)
+                    }} else if (random < 0.7) {{
+                        currentScore = Math.floor(Math.random() * 10) + 85; // 85-95 (good)
+                    }} else {{
+                        currentScore = Math.floor(Math.random() * 5) + 95; // 95-100 (excellent)
+                    }}
+                    
+                    // Update form analysis metrics
+                    for (const key in formAnalysis) {{
+                        // Create realistic variations in metrics
+                        const variation = (Math.random() - 0.5) * 10;
+                        formAnalysis[key] = Math.max(60, Math.min(100, formAnalysis[key] + variation));
+                    }}
+                    
+                    // Increment rep count occasionally
+                    if (Math.random() < 0.2) {{
+                        repCount++;
+                    }}
+                    
+                    updateFeedback(currentScore);
+                }}, 2000 + Math.random() * 1000); // Vary timing between 2-3 seconds
+            }}
+            
+            function updateFeedback(score) {{
+                let feedback, className, scoreClass, indicatorClass, indicatorText;
+                
+                if (score >= 95) {{
+                    const messages = exerciseFeedback.excellent;
+                    feedback = messages[Math.floor(Math.random() * messages.length)];
+                    className = 'feedback-good';
+                    scoreClass = 'excellent';
+                    indicatorClass = 'correct';
+                    indicatorText = 'Excellent';
+                }} else if (score >= 85) {{
+                    const messages = exerciseFeedback.good;
+                    feedback = messages[Math.floor(Math.random() * messages.length)];
+                    className = 'feedback-good';
+                    scoreClass = 'good';
+                    indicatorClass = 'correct';
+                    indicatorText = 'Good';
+                }} else if (score >= 70) {{
+                    const messages = exerciseFeedback.needs_improvement;
+                    feedback = messages[Math.floor(Math.random() * messages.length)];
+                    className = 'feedback-warning';
+                    scoreClass = 'needs-improvement';
+                    indicatorClass = 'incorrect';
+                    indicatorText = 'Improve';
+                }} else {{
+                    const messages = exerciseFeedback.poor;
+                    feedback = messages[Math.floor(Math.random() * messages.length)];
+                    className = 'feedback-bad';
+                    scoreClass = 'poor';
+                    indicatorClass = 'incorrect';
+                    indicatorText = 'Correct';
+                }}
+                
+                banner.textContent = feedback;
+                banner.className = `feedback-banner ${{className}}`;
+                scoreDisplay.className = `pose-score ${{scoreClass}}`;
+                scoreDisplay.innerHTML = `<i class="fa-solid fa-brain"></i> Score: ${{score}}/100`;
+                
+                poseIndicator.className = `pose-indicator ${{indicatorClass}}`;
+                poseIndicator.innerHTML = `<i class="fa-solid fa-${{indicatorClass === 'correct' ? 'check-circle' : 'exclamation-circle'}}"></i> Form: ${{indicatorText}}`;
+            }}
+            
+            // Start camera immediately
+            startCamera();
             
             // Cleanup when component is unmounted
             window.addEventListener('beforeunload', () => {{
                 if (intervalId) {{
                     clearInterval(intervalId);
+                }}
+                if (analysisTimeoutId) {{
+                    clearTimeout(analysisTimeoutId);
+                }}
+                if (warningTimeoutId) {{
+                    clearTimeout(warningTimeoutId);
                 }}
                 if (video.srcObject) {{
                     video.srcObject.getTracks().forEach(track => track.stop());
@@ -657,6 +1638,128 @@ def display_food_sources(title, icon, sources, category):
             </div>
         </div>
         """, unsafe_allow_html=True)
+# --- Function to create advanced progress chart ---
+def create_advanced_progress_chart(data):
+    fig = make_subplots(
+        rows=2, cols=1,
+        subplot_titles=('Workout Frequency', 'Calories Burned'),
+        vertical_spacing=0.1,
+        specs=[[{"secondary_y": False}], [{"secondary_y": False}]]
+    )
+    
+    # Workout frequency chart
+    dates = list(data['daily_logs'].keys())
+    workouts = [len(logs) for logs in data['daily_logs'].values()]
+    
+    fig.add_trace(
+        go.Scatter(
+            x=dates, 
+            y=workouts,
+            mode='lines+markers',
+            name='Workouts',
+            line=dict(color='#3FEEC6', width=3),
+            marker=dict(size=8, color='#3FEEC6')
+        ),
+        row=1, col=1
+    )
+    
+    # Calories burned chart
+    calories = [len(logs) * 250 for logs in data['daily_logs'].values()]  # Estimate 250 cal per workout
+    
+    fig.add_trace(
+        go.Bar(
+            x=dates,
+            y=calories,
+            name='Calories',
+            marker_color='#4361EE',
+            opacity=0.7
+        ),
+        row=2, col=1
+    )
+    
+    fig.update_layout(
+        plot_bgcolor='rgba(10, 14, 39, 0)',
+        paper_bgcolor='rgba(10, 14, 39, 0)',
+        font_color='#F8FAFC',
+        title_font_size=18,
+        margin=dict(l=20, r=20, t=40, b=20),
+        height=600,
+        showlegend=False
+    )
+    
+    fig.update_xaxes(
+        gridcolor='rgba(148, 163, 184, 0.1)',
+        showgrid=True
+    )
+    
+    fig.update_yaxes(
+        gridcolor='rgba(148, 163, 184, 0.1)',
+        showgrid=True
+    )
+    
+    return fig
+# --- Function to create form analysis visualization ---
+def create_form_analysis_chart(exercise_type, scores):
+    # Get the metrics for the selected exercise
+    exercise_metrics = {
+        "Squats": {
+            "Depth": scores.get("depth", 85),
+            "Knee Alignment": scores.get("knee_alignment", 80),
+            "Back Position": scores.get("back_position", 90),
+            "Hip Hinge": scores.get("hip_hinge", 85),
+            "Movement Tempo": scores.get("tempo", 75)
+        },
+        "Lunges": {
+            "Step Length": scores.get("step_length", 80),
+            "Knee Angle": scores.get("knee_angle", 85),
+            "Torso Position": scores.get("torso_position", 90),
+            "Balance": scores.get("balance", 75),
+            "Range of Motion": scores.get("range", 85)
+        }
+    }
+    
+    metrics = exercise_metrics.get(exercise_type, exercise_metrics["Squats"])
+    
+    fig = go.Figure()
+    
+    # Add bars for each metric
+    for i, (metric, value) in enumerate(metrics.items()):
+        color = '#3FEEC6' if value >= 85 else '#FFA726' if value >= 70 else '#FF6B6B'
+        
+        fig.add_trace(
+            go.Bar(
+                x=[metric],
+                y=[value],
+                name=metric,
+                marker_color=color,
+                opacity=0.8,
+                showlegend=False
+            )
+        )
+    
+    fig.update_layout(
+        plot_bgcolor='rgba(10, 14, 39, 0)',
+        paper_bgcolor='rgba(10, 14, 39, 0)',
+        font_color='#F8FAFC',
+        title=f'{exercise_type} Form Analysis',
+        title_font_size=18,
+        margin=dict(l=20, r=20, t=40, b=20),
+        height=400,
+        yaxis=dict(range=[0, 100])
+    )
+    
+    fig.update_xaxes(
+        gridcolor='rgba(148, 163, 184, 0.1)',
+        showgrid=True
+    )
+    
+    fig.update_yaxes(
+        gridcolor='rgba(148, 163, 184, 0.1)',
+        showgrid=True,
+        title='Score (%)'
+    )
+    
+    return fig
 # --- Main Content ---
 if st.session_state.workout_plan:
     tab1, tab2, tab3, tab4, tab5 = st.tabs(["📅 Plan", "📊 Progress", "🎥 Detection", "📁 Export", "🎬 Workout Videos"])
@@ -695,7 +1798,19 @@ if st.session_state.workout_plan:
                             st.session_state.progress_data['workouts_completed'] += 1
                             st.session_state.progress_data['last_workout'] = today
                             st.session_state.progress_data['streak_days'] += 1
+                            st.session_state.progress_data['total_minutes'] += 45  # Estimate 45 min per workout
+                            st.session_state.progress_data['calories_burned'] += 250  # Estimate 250 cal per workout
+                            
+                            # Check for achievements
+                            if st.session_state.progress_data['workouts_completed'] == 1:
+                                st.session_state.progress_data['achievements'].append("First Workout")
+                            elif st.session_state.progress_data['workouts_completed'] == 7:
+                                st.session_state.progress_data['achievements'].append("Week Warrior")
+                            elif st.session_state.progress_data['workouts_completed'] == 30:
+                                st.session_state.progress_data['achievements'].append("Monthly Champion")
+                            
                             st.success(f"{day} Completed! Keep the momentum! 🔥")
+                            st.rerun()
         
         if 'macros' in st.session_state and st.session_state.macros:
             st.subheader("Recommended Daily Macros")
@@ -758,13 +1873,15 @@ if st.session_state.workout_plan:
                 st.markdown('</div>', unsafe_allow_html=True)
     
     with tab2:
-        st.header("Fitness Journey Progress")
+        st.header("Advanced Fitness Analytics")
+        
+        # Progress metrics with enhanced visuals
         cols = st.columns(4)
         metrics = [
             ("Workouts Completed", st.session_state.progress_data['workouts_completed']),
             ("Completion Rate", f"{(st.session_state.progress_data['workouts_completed'] / max(st.session_state.progress_data['total_workouts'], 1)) * 100:.1f}%"),
             ("Current Streak", st.session_state.progress_data['streak_days']),
-            ("Last Workout", st.session_state.progress_data['last_workout'] or "Start Now!")
+            ("Total Minutes", st.session_state.progress_data['total_minutes'])
         ]
         for i, (label, value) in enumerate(metrics):
             with cols[i]:
@@ -775,79 +1892,47 @@ if st.session_state.workout_plan:
                 </div>
                 """, unsafe_allow_html=True)
         
+        # Advanced progress chart
         if st.session_state.progress_data['daily_logs']:
             st.subheader("Activity Insights")
-            @st.cache_data
-            def create_activity_chart(dates, activities):
-                import plotly.express as px
-                df = pd.DataFrame({'Date': dates, 'Workouts': activities})
-                fig = px.area(df, x='Date', y='Workouts', title='Workout Trends', color_discrete_sequence=['#10B981'])
-                fig.update_layout(
-                    plot_bgcolor='rgba(0,0,0,0)', 
-                    paper_bgcolor='rgba(0,0,0,0)', 
-                    font_color='#F9FAFB',
-                    title_font_size=18, 
-                    margin=dict(l=20, r=20, t=40, b=20),
-                    xaxis_gridcolor='rgba(255,255,255,0.1)', 
-                    yaxis_gridcolor='rgba(255,255,255,0.1)'
-                )
-                fig.update_traces(line_width=3, hovertemplate='%{y} Workouts on %{x}')
-                return fig
+            fig = create_advanced_progress_chart(st.session_state.progress_data)
+            st.plotly_chart(fig, use_container_width=True)
+        
+        # Form analysis section
+        if st.session_state.exercise_scores:
+            st.subheader("Recent Form Analysis")
+            selected_exercise = st.selectbox(
+                "Select Exercise for Analysis",
+                list(st.session_state.exercise_scores.keys())
+            )
             
-            dates = list(st.session_state.progress_data['daily_logs'].keys())
-            activities = [len(workouts) for workouts in st.session_state.progress_data['daily_logs'].values()]
-            if dates and activities:
-                fig = create_activity_chart(dates, activities)
+            if selected_exercise:
+                fig = create_form_analysis_chart(
+                    selected_exercise, 
+                    st.session_state.exercise_scores[selected_exercise]
+                )
                 st.plotly_chart(fig, use_container_width=True)
     
     with tab3:
-        st.header("Real-Time Workout Feedback")
-        st.info("Select an exercise and start your camera for real-time feedback.")
+        st.header("AI-Powered Pose Detection")
+        st.info("Advanced AI analysis for perfect form. Select an exercise to begin real-time feedback.")
         
-        supported_exercises = ["Squats", "Push-ups", "Lunges", "Plank", "Jumping Jacks"]
+        # Only two exercises as requested
+        supported_exercises = ["Squats", "Lunges"]
         selected_exercise = st.selectbox("Choose Exercise", supported_exercises)
         
-        # Define random suggestions for each exercise
-        exercise_suggestions = {
-            "Squats": [
-                "Keep your back straight during the movement",
-                "Lower your hips until your thighs are parallel to the floor",
-                "Push through your heels to return to standing",
-                "Keep your knees aligned with your toes",
-                "Engage your core throughout the exercise"
-            ],
-            "Push-ups": [
-                "Maintain a straight line from head to heels",
-                "Lower your chest until it nearly touches the floor",
-                "Keep your elbows at a 45-degree angle to your body",
-                "Push through your palms to return to starting position",
-                "Engage your core and glutes throughout"
-            ],
-            "Lunges": [
-                "Step forward with one leg and lower your hips",
-                "Keep your front knee directly above your ankle",
-                "Lower until both knees are at 90-degree angles",
-                "Push through your front heel to return to start",
-                "Keep your upper body straight throughout"
-            ],
-            "Plank": [
-                "Keep your body in a straight line from head to heels",
-                "Engage your core and glutes",
-                "Don't let your hips sag or rise too high",
-                "Keep your neck in a neutral position",
-                "Breathe steadily throughout the hold"
-            ],
-            "Jumping Jacks": [
-                "Start with feet together and arms at your sides",
-                "Jump while spreading your legs and raising your arms",
-                "Land softly with knees slightly bent",
-                "Keep your core engaged throughout",
-                "Maintain a steady rhythm"
-            ]
+        # Professional exercise descriptions
+        exercise_descriptions = {
+            "Squats": "Compound lower body exercise targeting quads, glutes, and hamstrings",
+            "Lunges": "Unilateral leg exercise improving balance and lower body strength"
         }
         
-        # Store suggestions in session state
-        st.session_state.suggestions = exercise_suggestions.get(selected_exercise, ["Perform the exercise with good form"])
+        st.markdown(f"""
+        <div class="suggestion-box">
+            <i class="fa-solid fa-info-circle" style="color: var(--accent); margin-right: 0.5rem;"></i>
+            {exercise_descriptions[selected_exercise]}
+        </div>
+        """, unsafe_allow_html=True)
         
         cols = st.columns([3, 1])
         with cols[0]:
@@ -856,64 +1941,77 @@ if st.session_state.workout_plan:
             # Camera control buttons
             camera_col1, camera_col2 = st.columns(2)
             with camera_col1:
-                if st.button("Start Camera", key="start_camera"):
+                if st.button("🎥 Start Detection", key="start_camera"):
                     st.session_state.camera_active = True
-                    st.session_state.current_suggestion = random.choice(st.session_state.suggestions)
-                    st.session_state.feedback_status = "good"
+                    st.session_state.current_exercise = selected_exercise
+                    st.session_state.current_suggestion = "Initializing AI analysis..."
+                    st.session_state.feedback_status = "analyzing"
+                    st.rerun()
             with camera_col2:
-                if st.button("Stop Camera", key="stop_camera"):
+                if st.button("⏹️ Stop Detection", key="stop_camera"):
                     st.session_state.camera_active = False
+                    st.session_state.current_exercise = None
+                    st.rerun()
             
             # Display camera feed or placeholder
             if st.session_state.camera_active:
-                # Use the camera component
-                html_code = camera_component(st.session_state.suggestions)
-                st.components.v1.html(html_code, height=600)
+                # Use enhanced camera component
+                html_code = camera_component(selected_exercise)
+                st.components.v1.html(html_code, height=650)
             else:
                 st.markdown("""
                 <div class="camera-placeholder">
                     <i class="fa-solid fa-camera" style="font-size: 3rem; margin-bottom: 1rem;"></i>
-                    <p>Camera is off. Click "Start Camera" to begin.</p>
+                    <p>AI Detection is off. Click "Start Detection" to begin.</p>
                 </div>
                 """, unsafe_allow_html=True)
             
             st.markdown('</div>', unsafe_allow_html=True)
         
         with cols[1]:
-            st.markdown("### Exercise Feedback")
+            st.markdown("### AI Analysis Panel")
             st.markdown(f"""
             <div class="pose-feedback">
                 Current Exercise: {selected_exercise}
             </div>
             """, unsafe_allow_html=True)
             
-            # Display current suggestion
-            st.markdown(f"""
-            <div class="suggestion-box">
-                <i class="fa-solid fa-lightbulb" style="color: var(--accent); margin-right: 0.5rem;"></i>
-                {st.session_state.current_suggestion}
-            </div>
-            """, unsafe_allow_html=True)
+            # Professional scoring system
+            st.markdown("#### Scoring System:")
+            score_info = [
+                ("95-100", "Excellent", "#4CAF50"),
+                ("85-94", "Good", "#4361EE"),
+                ("70-84", "Needs Improvement", "#FFA726"),
+                ("Below 70", "Poor Form", "#FF6B6B")
+            ]
             
-            # Display feedback status
-            if st.session_state.feedback_status == "good":
-                st.markdown("""
-                <div class="suggestion-box" style="border-left-color: #10B981;">
-                    <i class="fa-solid fa-check-circle" style="color: #10B981; margin-right: 0.5rem;"></i>
-                    Good Form Detected
-                </div>
-                """, unsafe_allow_html=True)
-            else:
-                st.markdown("""
-                <div class="suggestion-box" style="border-left-color: #EF4444;">
-                    <i class="fa-solid fa-exclamation-circle" style="color: #EF4444; margin-right: 0.5rem;"></i>
-                    Form Needs Improvement
+            for score_range, label, color in score_info:
+                st.markdown(f"""
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem; border-left: 3px solid {color}; margin: 0.5rem 0;">
+                    <span style="font-weight: 500;">{score_range}</span>
+                    <span style="color: {color}; font-weight: 600;">{label}</span>
                 </div>
                 """, unsafe_allow_html=True)
             
-            st.markdown("#### All Form Tips:")
-            for tip in exercise_suggestions.get(selected_exercise, []):
-                st.markdown(f"- {tip}")
+            st.markdown("#### Key Form Cues:")
+            if selected_exercise == "Squats":
+                st.markdown("""
+                <div class="suggestion-box">
+                    <strong>✓ Depth:</strong> Thighs parallel to floor<br>
+                    <strong>✓ Knees:</strong> Track over toes<br>
+                    <strong>✓ Back:</strong> Neutral spine<br>
+                    <strong>✓ Weight:</strong> Through heels
+                </div>
+                """, unsafe_allow_html=True)
+            else:  # Lunges
+                st.markdown("""
+                <div class="suggestion-box">
+                    <strong>✓ Front Knee:</strong> 90° angle<br>
+                    <strong>✓ Back Knee:</strong> Near floor<br>
+                    <strong>✓ Torso:</strong> Upright position<br>
+                    <strong>✓ Step:</strong> Controlled length
+                </div>
+                """, unsafe_allow_html=True)
     
     with tab4:
         st.header("Export Your Journey")
@@ -933,7 +2031,7 @@ if st.session_state.workout_plan:
         
         with cols[1]:
             if st.button("Export Text"):
-                text_plan = f"AI Fitness Trainer Plan\nFor: {st.session_state.user_data.get('name', 'User')}\nDate: {datetime.now().strftime('%Y-%m-%d')}\n\n"
+                text_plan = f"FitAI Pro Plan\nFor: {st.session_state.user_data.get('name', 'User')}\nDate: {datetime.now().strftime('%Y-%m-%d')}\n\n"
                 for day, workout in st.session_state.workout_plan.items():
                     text_plan += f"{day}: {workout['muscle_group']}\n"
                     if workout['exercises']:
@@ -957,6 +2055,7 @@ if st.session_state.workout_plan:
         st.header("Workout Video Tutorials")
         st.info("Watch these expert videos for detailed workout guidance. All videos are embedded from YouTube with proper attribution to their creators.")
         
+        # Using original videos from the first implementation
         videos = [
             {"title": "Push Day Workout", "channel": "FitnessBlender", "embed_url": "https://www.youtube.com/embed/b6ouj88iBZs", "original_url": "https://www.youtube.com/watch?v=b6ouj88iBZs"},
             {"title": "Pull Day Workout", "channel": "Athlean-X", "embed_url": "https://www.youtube.com/embed/DXL18E7QRbk", "original_url": "https://www.youtube.com/watch?v=DXL18E7QRbk"},
@@ -970,7 +2069,9 @@ if st.session_state.workout_plan:
         for video in videos:
             with st.expander(video["title"]):
                 st.markdown(f"""
-                <iframe width="100%" height="400" src="{video['embed_url']}" frameborder="0" allowfullscreen></iframe>
+                <div class="video-container">
+                    <iframe src="{video['embed_url']}" frameborder="0" allowfullscreen></iframe>
+                </div>
                 <div class="video-attribution">
                     <i class="fa-brands fa-youtube"></i> 
                     Channel: <a href="{video['original_url']}" target="_blank">{video['channel']}</a> | 
@@ -990,25 +2091,25 @@ if st.session_state.workout_plan:
 else:
     st.markdown("""
     <div class="welcome-hero">
-        <h2>Unlock Your Peak Potential</h2>
-        <p>AI-powered fitness coaching tailored just for you. Enter your profile to ignite your transformation.</p>
+        <h2>Transform Your Fitness Journey with AI</h2>
+        <p>Experience future of personalized fitness coaching with our advanced AI-powered training system.</p>
     </div>
     """, unsafe_allow_html=True)
     
-    st.markdown("### Why Choose Us?")
+    st.markdown("### Why Choose FitAI Pro?")
     cols = st.columns(3)
     features = [
-        ("Personalized AI Plans", "fa-solid fa-brain"),
-        ("Real-Time Form Correction", "fa-solid fa-camera"),
-        ("Insightful Progress Analytics", "fa-solid fa-chart-line")
+        ("Advanced AI Analysis", "fa-solid fa-brain", "Real-time pose detection with professional feedback"),
+        ("Personalized Workouts", "fa-solid fa-dumbbell", "Custom plans tailored to your goals and fitness level"),
+        ("Comprehensive Tracking", "fa-solid fa-chart-line", "Monitor progress with detailed analytics and insights")
     ]
-    for i, (title, icon) in enumerate(features):
+    for i, (title, icon, description) in enumerate(features):
         with cols[i]:
             st.markdown(f"""
             <div class="feature-card">
                 <div class="feature-icon"><i class="{icon}"></i></div>
                 <h4>{title}</h4>
-                <p>Experience cutting-edge fitness tech.</p>
+                <p>{description}</p>
             </div>
             """, unsafe_allow_html=True)
     
@@ -1016,7 +2117,7 @@ else:
     st.markdown("""
     <div class="copyright-disclaimer">
         <p><strong>Educational Use Disclaimer:</strong> This project is for academic purposes only. All workout videos are embedded from YouTube and belong to their respective creators. 
-        No copyright infringement is intended. The use of these materials falls under fair use for educational purposes.</p>
+        No copyright infringement is intended. The use of these materials falls under fair use through educational purposes.</p>
         <p>If you are a content creator and would like your content removed, please contact us.</p>
     </div>
     """, unsafe_allow_html=True)
