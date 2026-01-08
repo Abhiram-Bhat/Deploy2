@@ -13,6 +13,132 @@ from plotly.subplots import make_subplots
 # --- WORKOUT_DATA.PY & RECOMMENDER CLASS ---
 from workout_data import WorkoutRecommender, EXERCISE_DATABASE
 from utils import calculate_bmi, get_bmi_category, export_workout_plan_pdf
+
+# --- Authentication System ---
+def show_login_page():
+    st.markdown("""
+    <style>
+        .login-container {
+            max-width: 400px;
+            margin: 0 auto;
+            padding: 2rem;
+            background: var(--surface);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .login-title {
+            font-size: 2rem;
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+        .login-subtitle {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .login-footer {
+            text-align: center;
+            margin-top: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        .login-link {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .login-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+    """, unsafe_allow_html=True)
+    
+    # Initialize user database in session state if not exists
+    if 'user_db' not in st.session_state:
+        st.session_state.user_db = {
+            "demo@example.com": {"password": "demo123", "name": "Demo User"}
+        }
+    
+    # Check if user is already logged in
+    if 'logged_in' in st.session_state and st.session_state.logged_in:
+        return True
+    
+    # Login/Register tabs
+    login_tab, register_tab = st.tabs(["Login", "Register"])
+    
+    with login_tab:
+        st.markdown('<div class="login-container">', unsafe_allow_html=True)
+        st.markdown('<div class="login-header">', unsafe_allow_html=True)
+        st.markdown('<h2 class="login-title">Welcome Back</h2>', unsafe_allow_html=True)
+        st.markdown('<p class="login-subtitle">Login to access your fitness journey</p>', unsafe_allow_html=True)
+        st.markdown('</div>', unsafe_allow_html=True)
+        
+        with st.form("login_form"):
+            email = st.text_input("Email", key="login_email")
+            password = st.text_input("Password", type="password", key="login_password")
+            login_button = st.form_submit_button("Login", use_container_width=True)
+            
+            if login_button:
+                if email in st.session_state.user_db and st.session_state.user_db[email]["password"] == password:
+                    st.session_state.logged_in = True
+                    st.session_state.current_user = email
+                    st.session_state.user_name = st.session_state.user_db[email]["name"]
+                    st.success("Login successful!")
+                    st.rerun()
+                else:
+                    st.error("Invalid email or password")
+        
+        st.markdown('</div>', unsafe_allow_html=True)
+    
+    with register_tab:
+        st.markdown('<div class="login-container">', unsafe_allow_html=True)
+        st.markdown('<div class="login-header">', unsafe_allow_html=True)
+        st.markdown('<h2 class="login-title">Create Account</h2>', unsafe_allow_html=True)
+        st.markdown('<p class="login-subtitle">Join FitAI Pro today</p>', unsafe_allow_html=True)
+        st.markdown('</div>', unsafe_allow_html=True)
+        
+        with st.form("register_form"):
+            reg_name = st.text_input("Full Name", key="reg_name")
+            reg_email = st.text_input("Email", key="reg_email")
+            reg_password = st.text_input("Password", type="password", key="reg_password")
+            reg_confirm_password = st.text_input("Confirm Password", type="password", key="reg_confirm_password")
+            register_button = st.form_submit_button("Register", use_container_width=True)
+            
+            if register_button:
+                if reg_email in st.session_state.user_db:
+                    st.error("Email already exists. Please use a different email or login.")
+                elif reg_password != reg_confirm_password:
+                    st.error("Passwords do not match")
+                elif len(reg_password) < 6:
+                    st.error("Password must be at least 6 characters")
+                else:
+                    st.session_state.user_db[reg_email] = {
+                        "password": reg_password,
+                        "name": reg_name
+                    }
+                    st.success("Registration successful! Please login.")
+                    st.rerun()
+        
+        st.markdown('</div>', unsafe_allow_html=True)
+    
+    return False
+
+# Show login page and check if user is authenticated
+if not show_login_page():
+    st.stop()  # Stop execution if not logged in
+
 # --- Caching Workout Plan Generation ---
 @st.cache_data
 def generate_workout_plan(fitness_level, goal, bmi, bmi_category):
@@ -24,6 +150,7 @@ def generate_workout_plan(fitness_level, goal, bmi, bmi_category):
         bmi=bmi,
         bmi_category=bmi_category
     )
+
 # --- Premium UI/UX CSS with Advanced Effects ---
 st.markdown("""
 <style>
@@ -989,8 +1116,41 @@ st.markdown("""
         border: none;
         border-radius: 12px;
     }
+    
+    .logout-btn {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: var(--gradient-secondary);
+        color: white;
+        border: none;
+        border-radius: 50px;
+        padding: 0.5rem 1rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+        box-shadow: 0 4px 10px rgba(255, 107, 107, 0.3);
+        transition: all 0.3s ease;
+        z-index: 100;
+    }
+    
+    .logout-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(255, 107, 107, 0.4);
+    }
+    
+    .user-greeting {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        color: var(--text);
+        font-weight: 600;
+        font-size: 1rem;
+        z-index: 100;
+    }
 </style>
 """, unsafe_allow_html=True)
+
 # --- Page Configuration ---
 st.set_page_config(
     page_title="FitAI Pro - Advanced Fitness Intelligence",
@@ -998,6 +1158,13 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
+
+# Add logout button and user greeting
+st.markdown(f"""
+<div class="user-greeting">Welcome, {st.session_state.get('user_name', 'User')}!</div>
+<button class="logout-btn" onclick="window.location.reload()">Logout</button>
+""", unsafe_allow_html=True)
+
 # --- Initialize Session State ---
 if 'user_data' not in st.session_state:
     st.session_state.user_data = {}
@@ -1032,6 +1199,7 @@ if 'current_exercise' not in st.session_state:
     st.session_state.current_exercise = None
 if 'exercise_scores' not in st.session_state:
     st.session_state.exercise_scores = {}
+
 # --- Enhanced Food Sources Data ---
 protein_sources = {
     "Vegetarian": [
@@ -1081,8 +1249,10 @@ carb_sources = {
         {"name": "Whole Wheat Bread (2 slices)", "protein": 8, "fats": 2, "carbs": 24, "calories": 164}
     ]
 }
+
 # --- Main Header ---
 st.markdown('<h1 class="main-header">FitAI Pro <span class="premium-badge"><i class="fa-solid fa-crown"></i> PREMIUM</span></h1>', unsafe_allow_html=True)
+
 # --- Sidebar ---
 with st.sidebar:
     st.header("👤 Profile Setup")
@@ -1167,6 +1337,7 @@ with st.sidebar:
         st.markdown("### Recent Achievements")
         for achievement in st.session_state.progress_data['achievements'][-3:]:
             st.markdown(f'<div class="achievement-badge"><i class="fa-solid fa-trophy"></i> {achievement}</div>', unsafe_allow_html=True)
+
 # --- Function to create advanced camera component ---
 def camera_component(exercise_type):
     # Professional exercise-specific feedback with detailed metrics
@@ -1618,6 +1789,7 @@ def camera_component(exercise_type):
     """
     
     return html_code
+
 # --- Function to display food sources ---
 def display_food_sources(title, icon, sources, category):
     st.markdown(f"""
@@ -1638,6 +1810,7 @@ def display_food_sources(title, icon, sources, category):
             </div>
         </div>
         """, unsafe_allow_html=True)
+
 # --- Function to create advanced progress chart ---
 def create_advanced_progress_chart(data):
     fig = make_subplots(
@@ -1698,6 +1871,7 @@ def create_advanced_progress_chart(data):
     )
     
     return fig
+
 # --- Function to create form analysis visualization ---
 def create_form_analysis_chart(exercise_type, scores):
     # Get the metrics for the selected exercise
@@ -1760,6 +1934,7 @@ def create_form_analysis_chart(exercise_type, scores):
     )
     
     return fig
+
 # --- Main Content ---
 if st.session_state.workout_plan:
     tab1, tab2, tab3, tab4, tab5 = st.tabs(["📅 Plan", "📊 Progress", "🎥 Detection", "📁 Export", "🎬 Workout Videos"])
